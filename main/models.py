@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import MinLengthValidator
 from django.db import models
 
 
@@ -31,7 +32,15 @@ class OrganizationSubmission(models.Model):
         VERIFIED = "verified", "Terverifikasi"
         REJECTED = "rejected", "Ditolak"
 
-    name = models.CharField(max_length=160)
+    name = models.CharField(
+        max_length=160,
+        validators=[
+            MinLengthValidator(
+                5,
+                "Nama organisasi harus terdiri dari minimal 5 karakter.",
+            )
+        ],
+    )
     type = models.CharField(max_length=120, blank=True)
     contact_email = models.EmailField(blank=True)
     city = models.CharField(max_length=160, blank=True)

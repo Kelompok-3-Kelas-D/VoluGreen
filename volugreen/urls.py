@@ -25,5 +25,6 @@ urlpatterns = [
     path('relawan/', include('relawan.urls')),
     path('volunteer/', include('volunteer.urls')),
     path('api/mock/', include('mock_api.urls', namespace='mock_api')),
+    path('api/v1/', include('api.urls')),
     path('admin/', admin.site.urls),
 ]

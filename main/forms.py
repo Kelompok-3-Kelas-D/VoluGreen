@@ -47,6 +47,14 @@ class ProfileSettingsForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+        if (
+            self.profile.role == Profile.Role.ORGANIZER
+            and len((cleaned.get("name") or "").strip()) < 5
+        ):
+            self.add_error(
+                "name",
+                "Nama organisasi harus terdiri dari minimal 5 karakter.",
+            )
         if self.profile.role == Profile.Role.ORGANIZER and not cleaned.get("organization_type"):
             self.add_error("organization_type", "Pilih jenis organisasi.")
         return cleaned
@@ -156,6 +164,15 @@ class RegistrationForm(UserCreationForm):
     def clean(self):
         cleaned_data = super().clean()
         role = cleaned_data.get("role")
+
+        if (
+            role == Profile.Role.ORGANIZER
+            and len((cleaned_data.get("name") or "").strip()) < 5
+        ):
+            self.add_error(
+                "name",
+                "Nama organisasi harus terdiri dari minimal 5 karakter.",
+            )
 
         if role == Profile.Role.VOLUNTEER and not cleaned_data.get("city"):
             self.add_error("city", "Kota domisili wajib diisi untuk relawan.")

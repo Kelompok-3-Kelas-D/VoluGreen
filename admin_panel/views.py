@@ -20,6 +20,8 @@ def dashboard(request):
         try:
             if action == "save_category":
                 name = request.POST.get("name", "").strip()
+                if (len(name) < 5):
+                    raise ValueError("Panjang Nama Kategori harus lebih besar sama dengan 5")
                 description = request.POST.get("description", "").strip()
                 if not name:
                     raise ValueError("Nama kategori wajib diisi.")

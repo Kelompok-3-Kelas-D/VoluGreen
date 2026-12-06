@@ -42,13 +42,17 @@ Melalui VoluGreen:
 
 **Link repositori:** [github.com/Kelompok-3-Kelas-D/VoluGreen](https://github.com/Kelompok-3-Kelas-D/VoluGreen)
 
+**Repositori aplikasi mobile (Flutter):** [github.com/Kelompok-3-Kelas-D/VoluGreen-mobile](https://github.com/Kelompok-3-Kelas-D/VoluGreen-mobile)
+
 **Situs deployment PWS:** [rayhan-fairuz51-volugreen.pws.cs.ui.ac.id](https://rayhan-fairuz51-volugreen.pws.cs.ui.ac.id/)
 
 **Desain UI/UX Figma:** [VoluGreen — UI/UX Design](https://www.figma.com/design/ffTeu2AFsZg3GF3bK5UDJX/VoluGreen---UI-UX-Design?node-id=0-1&t=Jga5XjoTVnDYRJxK-1)
 
 ---
 
-## 🧩 Daftar Modul (Rencana)
+## 🧩 Daftar Modul
+
+Setiap modul tersedia di web dan di aplikasi mobile (lewat REST API).
 
 - **Modul 1:** Autentikasi & Manajemen Profil
 - **Modul 2:** Eksplorasi Kegiatan & Pemetaan
@@ -71,6 +75,20 @@ Melalui VoluGreen:
 - `GET /api/mock/organizers/?q=&kota=&limit=` mengembalikan penyelenggara terverifikasi beserta jenis organisasi dan jumlah kegiatan mendatang.
 - `GET /api/mock/community/` mengembalikan hitungan agregat relawan, penyelenggara, organisasi terverifikasi, dan kegiatan mendatang. Data relawan pribadi tidak dipublikasikan.
 - API ini menyediakan kontrak JSON untuk antarmuka dan membaca rekaman Django yang sama; tidak ada data kegiatan atau organisasi contoh yang ditambahkan.
+
+### REST API untuk aplikasi mobile (`/api/v1/`)
+
+Dibangun dengan Django REST Framework di app `api` dan memakai ulang form serta aturan bisnis yang sama dengan situs web (kuota, duplikasi, verifikasi organisasi, dll.). Autentikasi memakai token: `POST /api/v1/auth/login/` mengembalikan `token`, lalu kirim `Authorization: Token <token>`. Galat dikembalikan sebagai `{"detail": "...", "errors": {"field": ["..."]}}`. Tes end-to-end: `python manage.py test api`.
+
+| Modul | Endpoint | Akses |
+| --- | --- | --- |
+| 1. Autentikasi & Profil | `POST auth/register/`, `POST auth/login/`, `POST auth/logout/`, `GET/PATCH auth/me/`, `POST auth/password/` | publik (register, login), selebihnya login |
+| 2. Eksplorasi | `GET categories/`, `GET activities/?q=&kategori=&kota=&dari=&sampai=&periode=`, `GET activities/<id>/`, `GET bookmarks/`, `PUT/DELETE bookmarks/<id>/` | publik; bookmark relawan |
+| 3. Relawan | `GET volunteer/registrations/?status=&q=`, `POST volunteer/activities/<id>/register/`, `GET/PATCH volunteer/registrations/<uuid>/`, `POST .../cancel/`, `POST .../reflection/`, `GET volunteer/history/` | relawan |
+| 4. Organizer | `GET organizer/summary/`, `GET/POST organizer/activities/`, `GET/PUT/DELETE organizer/activities/<id>/`, `GET .../applications/`, `GET/PUT .../impact/`, `PATCH organizer/applications/<uuid>/` | penyelenggara |
+| 5. Admin | `GET admin/summary/`, `GET/POST admin/categories/`, `PUT/DELETE admin/categories/<id>/`, `GET admin/organizations/`, `POST admin/organizations/<id>/decision/`, `GET admin/activities/`, `POST admin/activities/<organizer\|moderation>/<id>/decision/`, `GET/POST admin/reports/`, `PATCH admin/reports/<id>/` | staff (POST `admin/reports/` untuk semua pengguna login) |
+
+Ringkasan fitur aplikasi mobile ada di [README VoluGreen-mobile](https://github.com/Kelompok-3-Kelas-D/VoluGreen-mobile).
 
 ### Menjalankan panel admin lokal
 

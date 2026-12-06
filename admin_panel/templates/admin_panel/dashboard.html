@@ -9,6 +9,7 @@
 </head>
 <body class="admin-body">
   <div class="admin-layout">
+    {# Sidebar berisi navigasi antar-section dan identitas admin yang sedang login. #}
     <aside class="admin-sidebar" id="admin-sidebar">
       <a class="logo on-dark sidebar-brand" href="/"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 4c-8 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg></span>VoluGreen</a>
       <p class="sidebar-caption">PENGELOLAAN</p>
@@ -23,6 +24,7 @@
     </aside>
     <button class="sidebar-backdrop" type="button" aria-label="Tutup navigasi" data-sidebar-close hidden></button>
     <div class="admin-workspace">
+      {# Header halaman menampilkan judul section yang dipilih oleh JavaScript. #}
       <header class="admin-hero">
         <div class="admin-hero-photo"><img src="{% static 'assets/photo.jpg' %}" alt="Relawan VoluGreen bekerja bersama di ruang terbuka"></div>
         <div class="admin-hero-shade"></div>
@@ -32,17 +34,22 @@
         </div>
       </header>
       <main class="shell wrap">
+    {# Pesan sukses atau error dari proses POST ditampilkan di bagian atas. #}
     {% if messages %}<div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {# Section ringkasan berisi jumlah antrean kerja utama admin. #}
     <section class="admin-page" data-admin-page="overview" aria-label="Ringkasan">
       <div class="summary" aria-label="Ringkasan panel"><div class="summary-items"><div><strong>{{ pending_organizations }}</strong><span>organisasi menunggu</span></div><div><strong>{{ pending_activities }}</strong><span>kegiatan perlu ditinjau</span></div><div><strong>{{ open_reports }}</strong><span>laporan terbuka</span></div><div><strong>{{ active_categories }}</strong><span>kategori aktif</span></div></div></div>
       <section class="admin-card overview-card"><div class="section-title"><div><h2>Antrean kerja</h2><p class="section-desc">Pilih bagian yang ingin ditinjau.</p></div></div><div class="overview-links"><button type="button" data-admin-page-target="organizations" data-title="Verifikasi penyelenggara" data-description="Periksa profil organisasi sebelum statusnya disetujui."><span>Verifikasi penyelenggara</span><b>{{ pending_organizations }} menunggu</b><span class="overview-arrow">→</span></button><button type="button" data-admin-page-target="activities" data-title="Moderasi kegiatan" data-description="Tinjau kegiatan yang diajukan sebelum dipublikasikan."><span>Moderasi kegiatan</span><b>{{ pending_activities }} perlu ditinjau</b><span class="overview-arrow">→</span></button><button type="button" data-admin-page-target="reports" data-title="Laporan pengguna" data-description="Tinjau dan perbarui status laporan pengguna."><span>Laporan pengguna</span><b>{{ open_reports }} terbuka</b><span class="overview-arrow">→</span></button></div></section>
     </section>
+
+    {# Section organisasi untuk memverifikasi atau menolak pendaftaran organisasi. #}
     <section class="admin-page" data-admin-page="organizations" hidden><section class="admin-card" id="organisasi"><div class="section-title"><div><h2>Verifikasi penyelenggara</h2><p class="section-desc">Periksa organisasi sebelum mereka mengajak relawan bergabung.</p></div><span class="chip yellow">Data VoluGreen</span></div>
       {% if organizations %}<div class="table-wrap"><table><thead><tr><th>Organisasi</th><th>Jenis</th><th>Email kontak</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
         {% for org in organizations %}<tr><td><strong>{{ org.name|default:"Organisasi" }}</strong><small>{{ org.city|default:"Lokasi belum diisi" }}</small></td><td>{{ org.type|default:"—" }}</td><td>{{ org.contact_email|default:"—" }}</td><td><span class="status {{ org.status|default:'pending' }}">{{ org.status|default:"pending" }}</span></td><td>{% if not org.status or org.status == "pending" %}<div class="actions"><form method="post">{% csrf_token %}<input type="hidden" name="return_page" value="organizations"><input type="hidden" name="organization_id" value="{{ org.id }}"><button class="button small" name="action" value="approve_organization">Verifikasi</button></form><form method="post">{% csrf_token %}<input type="hidden" name="return_page" value="organizations"><input type="hidden" name="organization_id" value="{{ org.id }}"><button class="button small danger" name="action" value="reject_organization">Tolak</button></form></div>{% else %}—{% endif %}</td></tr>{% endfor %}
       </tbody></table></div>{% else %}<p class="empty">Belum ada pendaftaran organisasi.</p>{% endif %}
     </section></section>
 
+    {# Section kegiatan untuk meninjau dan memberi keputusan publikasi kegiatan. #}
     <section class="admin-page" data-admin-page="activities" hidden><section class="admin-card" id="kegiatan"><div class="section-title"><div><h2>Moderasi kegiatan</h2><p class="section-desc">Tinjau detail kegiatan sebelum tampil kepada relawan.</p></div><span class="chip">Antrian admin</span></div>
       {% if activities %}<div class="table-wrap"><table><thead><tr><th>Kegiatan</th><th>Penyelenggara</th><th>Kategori</th><th>Tanggal</th><th>Status / keputusan</th></tr></thead><tbody>
       {% for activity in activities %}
@@ -75,11 +82,13 @@
       </tbody></table></div>{% else %}<p class="empty">Belum ada pengajuan kegiatan.</p>{% endif %}
     </section></section>
 
+    {# Section kategori untuk menambah, mengubah, menonaktifkan, atau menghapus kategori. #}
     <section class="admin-page" data-admin-page="categories" hidden><section class="admin-card" id="kategori"><div class="section-title"><div><h2>Kelola kategori</h2><p class="section-desc">Kategori yang tersedia untuk pengelompokan kegiatan.</p></div><span class="chip">{{ active_categories }} kategori aktif</span></div>
       <form method="post" class="category-form">{% csrf_token %}<input type="hidden" name="return_page" value="categories"><input type="hidden" name="action" value="save_category"><label>Nama kategori<input required maxlength="80" name="name" placeholder="Contoh: Penanaman pohon"></label><label>Deskripsi<input name="description" placeholder="Keterangan singkat"></label><button class="button">Tambah kategori</button></form>
       {% if categories %}<div class="category-list">{% for category in categories %}<article><form method="post" class="category-edit">{% csrf_token %}<input type="hidden" name="return_page" value="categories"><input type="hidden" name="action" value="save_category"><input type="hidden" name="category_id" value="{{ category.id }}"><label class="sr" for="category-name-{{ category.id }}">Nama kategori</label><input id="category-name-{{ category.id }}" name="name" value="{{ category.name }}" required maxlength="80"><label class="sr" for="category-description-{{ category.id }}">Deskripsi</label><input id="category-description-{{ category.id }}" name="description" value="{{ category.description }}" placeholder="Deskripsi"><label class="check"><input type="checkbox" name="is_active" {% if category.is_active %}checked{% endif %}> Aktif</label><button class="button small secondary">Simpan</button></form><form method="post" onsubmit="return confirm('Hapus kategori {{ category.name|escapejs }}?')">{% csrf_token %}<input type="hidden" name="return_page" value="categories"><input type="hidden" name="action" value="delete_category"><input type="hidden" name="category_id" value="{{ category.id }}"><button class="button small danger">Hapus</button></form></article>{% endfor %}</div>{% else %}<p class="empty">Belum ada kategori. Tambahkan kategori untuk mulai.</p>{% endif %}
     </section></section>
 
+    {# Section laporan untuk melihat detail laporan dan memperbarui statusnya. #}
     <section class="admin-page" data-admin-page="reports" hidden><section class="admin-card" id="laporan"><div class="section-title"><div><h2>Laporan pengguna</h2><p class="section-desc">Perbarui status laporan yang masuk.</p></div></div>
       {% if reports %}<div class="table-wrap"><table><thead><tr><th>Subjek</th><th>Pelapor</th><th>Detail</th><th>Status</th><th>Perbarui</th></tr></thead><tbody>{% for report in reports %}<tr><td>{{ report.subject }}</td><td>{{ report.reporter }}</td><td>{{ report.details }}</td><td><span class="status {{ report.status }}">{{ report.get_status_display }}</span></td><td><form method="post" class="actions">{% csrf_token %}<input type="hidden" name="return_page" value="reports"><input type="hidden" name="action" value="update_report"><input type="hidden" name="report_id" value="{{ report.id }}"><select name="status" aria-label="Status laporan"><option value="open" {% if report.status == "open" %}selected{% endif %}>Baru</option><option value="reviewing" {% if report.status == "reviewing" %}selected{% endif %}>Ditinjau</option><option value="resolved" {% if report.status == "resolved" %}selected{% endif %}>Selesai</option></select><button class="button small secondary">Simpan</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">Belum ada laporan.</p>{% endif %}
     </section></section>

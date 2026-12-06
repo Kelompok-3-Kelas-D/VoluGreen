@@ -4,12 +4,18 @@ from django.db import models
 from main.models import Category
 
 
+# Menyimpan pengajuan kegiatan yang perlu ditinjau oleh admin.
 class ActivityModeration(models.Model):
+    # Status digunakan untuk menentukan apakah kegiatan masih menunggu,
+    # sudah disetujui, atau ditolak.
     class Status(models.TextChoices):
         PENDING = "pending", "Menunggu tinjauan"
         APPROVED = "approved", "Disetujui"
         REJECTED = "rejected", "Ditolak"
 
+    # Informasi utama kegiatan yang diajukan.
+    # max_length membatasi panjang input saat divalidasi melalui form/model.
+    # Untuk batas minimal, gunakan MinLengthValidator pada field.
     title = models.CharField(max_length=160)
     organizer_name = models.CharField(max_length=160)
     category = models.ForeignKey(
@@ -22,12 +28,17 @@ class ActivityModeration(models.Model):
     description = models.TextField(blank=True)
     event_date = models.DateField(null=True, blank=True)
     location = models.CharField(max_length=200, blank=True)
+    # Keputusan dan catatan admin selama proses moderasi.
     status = models.CharField(
         max_length=12,
         choices=Status.choices,
         default=Status.PENDING,
     )
+    # choices membatasi nilai status yang valid, misalnya hanya pending,
+    # approved, atau rejected.
     moderator_note = models.TextField(blank=True)
+
+    # Audit sederhana untuk mengetahui siapa dan kapan kegiatan ditinjau.
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -38,6 +49,7 @@ class ActivityModeration(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        # Nama tabel dan urutan default data ketika diambil dari database.
         db_table = "main_activitymoderation"
         ordering = ["status", "-created_at"]
         verbose_name = "activity moderation record"
@@ -47,15 +59,20 @@ class ActivityModeration(models.Model):
         return self.title
 
 
+# Menyimpan laporan yang dikirim pengguna dan progres penanganannya.
 class UserReport(models.Model):
+    # Alur laporan: baru, sedang ditinjau, lalu selesai.
     class Status(models.TextChoices):
         OPEN = "open", "Baru"
         REVIEWING = "reviewing", "Ditinjau"
         RESOLVED = "resolved", "Selesai"
 
+    # Identitas pelapor dan isi laporan.
+    # Tanpa blank=True, field wajib diisi ketika divalidasi melalui form.
     reporter = models.CharField(max_length=160)
     subject = models.CharField(max_length=200)
     details = models.TextField()
+    # Status dapat diperbarui admin dari halaman laporan.
     status = models.CharField(
         max_length=12,
         choices=Status.choices,
@@ -64,11 +81,43 @@ class UserReport(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        # Laporan dikelompokkan berdasarkan status, lalu yang terbaru
+        # ditampilkan lebih dahulu dalam setiap kelompok.
         db_table = "main_userreport"
         ordering = ["status", "-created_at"]
 
     def __str__(self):
         return self.subject
+
+
+# Contoh pola validasi input untuk live coding:
+#
+# Validasi panjang di model:
+#     from django.core.validators import MinLengthValidator
+#     name = models.CharField(
+#         max_length=160,
+#         validators=[MinLengthValidator(5, "Minimal 5 karakter.")],
+#     )
+#
+# Validasi input kosong dan spasi di view:
+#     name = request.POST.get("name", "").strip()
+#     if not name:
+#         raise ValueError("Nama wajib diisi.")
+#
+# Validasi pilihan status dari form:
+#     status = request.POST.get("status", "")
+#     if status not in UserReport.Status.values:
+#         raise ValueError("Status laporan tidak valid.")
+#
+# Validasi beberapa kondisi di model:
+#     def clean(self):
+#         super().clean()
+#         if len(self.title.strip()) < 5:
+#             raise ValidationError("Judul minimal 5 karakter.")
+#
+# Model.clean() dipanggil melalui full_clean() atau ModelForm.is_valid().
+# Saat menyimpan dari view secara langsung, validasi manual atau form tetap
+# diperlukan karena model.save() tidak otomatis memanggil full_clean().
 
 
 # ---------------------------------------------------------------------------
