@@ -12,6 +12,7 @@ urlpatterns = [
     # Modul 1 - Autentikasi & Profil
     path("auth/register/", auth.RegisterView.as_view()),
     path("auth/login/", auth.LoginView.as_view()),
+    path("auth/google/", auth.GoogleLoginView.as_view()),
     path("auth/logout/", auth.LogoutView.as_view()),
     path("auth/me/", auth.MeView.as_view()),
     path("auth/password/", auth.PasswordView.as_view()),

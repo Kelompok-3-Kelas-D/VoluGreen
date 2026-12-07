@@ -141,3 +141,53 @@ class ApiFlowTests(TestCase):
         # logout mencabut token
         self.assertEqual(vol.post(BASE + "auth/logout/").status_code, 204)
         self.assertEqual(vol.get(BASE + "auth/me/").status_code, 401)
+
+
+class GoogleLoginTests(TestCase):
+    """auth/google/ dengan verifikasi token Google yang dipalsukan."""
+
+    def setUp(self):
+        from unittest import mock
+        self.anon = APIClient()
+        self.env = mock.patch.dict("os.environ", {"GOOGLE_CLIENT_IDS": "web-client"})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.claims = {"aud": "web-client", "iss": "https://accounts.google.com",
+                       "email": "Sari@Gmail.com", "email_verified": "true", "name": "Sari"}
+        patcher = mock.patch("api.views_auth.verify_google_token", side_effect=lambda t: self.claims)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def post(self, token="abc"):
+        return self.anon.post(BASE + "auth/google/", {"id_token": token}, format="json")
+
+    def test_email_baru_dibuat_sebagai_relawan(self):
+        r = self.post()
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertTrue(r.json()["created"])
+        self.assertEqual(r.json()["user"]["role"], "volunteer")
+        self.assertFalse(User.objects.get(email="sari@gmail.com").has_usable_password())
+        # Masuk kedua kali memakai akun yang sama.
+        r = self.post()
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json()["created"])
+        self.assertEqual(User.objects.filter(email__iexact="sari@gmail.com").count(), 1)
+
+    def test_email_terdaftar_masuk_ke_akun_lama(self):
+        register(self.anon, "sari@gmail.com", "organizer", organization_type="campus")
+        r = self.post()
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()["user"]["role"], "organizer")
+
+    def test_token_untuk_aplikasi_lain_ditolak(self):
+        self.claims["aud"] = "aplikasi-lain"
+        self.assertEqual(self.post().status_code, 401)
+
+    def test_email_belum_terverifikasi_ditolak(self):
+        self.claims["email_verified"] = "false"
+        self.assertEqual(self.post().status_code, 401)
+
+    def test_tanpa_konfigurasi_server(self):
+        from unittest import mock
+        with mock.patch.dict("os.environ", {"GOOGLE_CLIENT_IDS": ""}):
+            self.assertEqual(self.post().status_code, 503)

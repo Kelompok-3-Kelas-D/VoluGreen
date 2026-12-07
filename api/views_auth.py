@@ -1,4 +1,11 @@
 """Modul 1 - Autentikasi & Profil."""
+import json
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordChangeForm
 from django.db import IntegrityError, transaction
 from rest_framework.authtoken.models import Token
@@ -46,6 +53,65 @@ class LoginView(APIView):
         user = form.get_user()
         token, _ = Token.objects.get_or_create(user=user)
         return Response({"token": token.key, "user": user_data(user)})
+
+
+GOOGLE_TOKENINFO = "https://oauth2.googleapis.com/tokeninfo"
+
+
+def google_client_ids():
+    """Client ID OAuth yang diterima, dari env GOOGLE_CLIENT_IDS (dipisah koma)."""
+    return {c.strip() for c in os.environ.get("GOOGLE_CLIENT_IDS", "").split(",") if c.strip()}
+
+
+def verify_google_token(id_token):
+    """Verifikasi ID token lewat endpoint tokeninfo Google. Mengembalikan klaim atau None."""
+    url = f"{GOOGLE_TOKENINFO}?{urllib.parse.urlencode({'id_token': id_token})}"
+    try:
+        with urllib.request.urlopen(url, timeout=10) as res:
+            return json.loads(res.read().decode())
+    except (urllib.error.URLError, ValueError, TimeoutError):
+        return None
+
+
+class GoogleLoginView(APIView):
+    """POST /api/v1/auth/google/ {id_token} -> token.
+
+    Email Google yang sudah terdaftar masuk ke akun tersebut. Email baru dibuat
+    sebagai akun relawan; kota dan nomor HP dilengkapi nanti dari Profil.
+    """
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        allowed = google_client_ids()
+        if not allowed:
+            return fail("Masuk dengan Google belum diaktifkan di server.", 503)
+        id_token = str(request.data.get("id_token", "")).strip()
+        if not id_token:
+            return fail("ID token Google wajib dikirim.")
+        claims = verify_google_token(id_token)
+        if not claims or claims.get("aud") not in allowed:
+            return fail("Token Google tidak valid.", 401)
+        if claims.get("iss") not in {"accounts.google.com", "https://accounts.google.com"}:
+            return fail("Token Google tidak valid.", 401)
+        email = (claims.get("email") or "").strip().lower()
+        if not email or str(claims.get("email_verified")).lower() != "true":
+            return fail("Email Google belum terverifikasi.", 401)
+
+        User = get_user_model()
+        user = User.objects.filter(email__iexact=email).first()
+        created = user is None
+        if created:
+            with transaction.atomic():
+                user = User(username=email, email=email, first_name=(claims.get("name") or "")[:150])
+                user.set_unusable_password()
+                user.save()
+                Profile.objects.create(user=user, role=Profile.Role.VOLUNTEER, phone_number="")
+        if not user.is_active:
+            return fail("Akun ini dinonaktifkan.", 403)
+        token, _ = Token.objects.get_or_create(user=user)
+        return Response({"token": token.key, "user": user_data(user), "created": created},
+                        status=201 if created else 200)
 
 
 class LogoutView(APIView):

@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'volunteer.apps.VolunteerConfig',
     'api.apps.ApiConfig',
     'rest_framework',
+    'corsheaders',
     'rest_framework.authtoken',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -59,6 +60,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -184,3 +186,9 @@ REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
 }
+
+
+# Izinkan aplikasi Flutter web yang berjalan di localhost (flutter run -d chrome)
+# memanggil /api/. Autentikasi memakai token di header, bukan cookie.
+CORS_ALLOWED_ORIGIN_REGEXES = [r'^http://(localhost|127\.0\.0\.1)(:\d+)?$']
+CORS_URLS_REGEX = r'^/api/.*$'
